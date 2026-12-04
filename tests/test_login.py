@@ -1,32 +1,32 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
 import pytest
 
+from config import Settings
 from pages.inventory_page import InventoryPage
 from pages.login_page import LoginPage
 
-PASSWORD = "secret_sauce"  # public demo credentials published on the site's login page
+CASES = json.loads((Path(__file__).parent / "data" / "login_cases.json").read_text())
 
 
 @pytest.mark.smoke
-def test_valid_user_reaches_inventory(driver, base_url):
-    LoginPage(driver).open(base_url).login("standard_user", PASSWORD)
-    assert InventoryPage(driver).title() == "Products"
+@pytest.mark.positive
+def test_valid_user_reaches_inventory(driver, login_page: LoginPage, settings: Settings):
+    login_page.login(settings.user, settings.password)
+    assert InventoryPage(driver, settings.timeout).title() == "Products"
 
 
-def test_locked_out_user_sees_error(driver, base_url):
-    page = LoginPage(driver).open(base_url)
-    page.login("locked_out_user", PASSWORD)
-    assert "locked out" in page.error_message().lower()
+@pytest.mark.negative
+def test_locked_out_user_sees_error(login_page: LoginPage, settings: Settings):
+    login_page.login(settings.locked_user, settings.password)
+    assert "locked out" in login_page.error_message().lower()
 
 
-@pytest.mark.parametrize(
-    "username, password, expected",
-    [
-        ("standard_user", "wrong_password", "do not match"),
-        ("", "", "Username is required"),
-        ("standard_user", "", "Password is required"),
-    ],
-)
-def test_invalid_credentials_show_error(driver, base_url, username, password, expected):
-    page = LoginPage(driver).open(base_url)
-    page.login(username, password)
-    assert expected in page.error_message()
+@pytest.mark.negative
+@pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])
+def test_invalid_credentials_show_error(login_page: LoginPage, case: dict):
+    login_page.login(case["username"], case["password"])
+    assert case["expected"] in login_page.error_message()
