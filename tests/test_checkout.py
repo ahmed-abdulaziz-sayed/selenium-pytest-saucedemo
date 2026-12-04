@@ -36,3 +36,58 @@ def test_complete_purchase(checkout: CheckoutPage):
 def test_required_checkout_fields(checkout: CheckoutPage, first: str, last: str, postal: str, expected: str):
     checkout.fill_details(first, last, postal)
     assert expected in checkout.error_message()
+
+
+@pytest.mark.positive
+def test_order_summary_adds_up(checkout: CheckoutPage):
+    """subtotal + tax must equal the total shown, to the cent."""
+    checkout.fill_details("Sample", "Tester", "12345")
+    subtotal, tax, total = checkout.amounts()
+    assert subtotal == pytest.approx(29.99)
+    assert tax > 0
+    assert subtotal + tax == pytest.approx(total, abs=0.005)
+
+
+@pytest.mark.positive
+def test_two_products_in_the_order_summary(inventory: InventoryPage, driver):
+    inventory.add_to_cart("Sauce Labs Backpack")
+    inventory.add_to_cart("Sauce Labs Bike Light")
+    prices = [inventory.price_of("Sauce Labs Backpack"), inventory.price_of("Sauce Labs Bike Light")]
+    inventory.open_cart()
+    CartPage(driver).checkout()
+    page = CheckoutPage(driver)
+    page.fill_details("Sample", "Tester", "12345")
+    assert sorted(page.overview_item_names()) == ["Sauce Labs Backpack", "Sauce Labs Bike Light"]
+    subtotal, tax, total = page.amounts()
+    assert subtotal == pytest.approx(sum(prices), abs=0.005)
+    assert total == pytest.approx(subtotal + tax, abs=0.005)
+
+
+@pytest.mark.positive
+def test_order_confirmation_page(checkout: CheckoutPage):
+    checkout.fill_details("Sample", "Tester", "12345")
+    checkout.finish()
+    assert "dispatched" in checkout.complete_text().lower()
+
+
+@pytest.mark.positive
+def test_back_home_from_the_confirmation_page(checkout: CheckoutPage):
+    checkout.fill_details("Sample", "Tester", "12345")
+    checkout.finish()
+    page = checkout.back_home()
+    assert page.title() == "Products"
+    assert page.cart_count() == 0
+
+
+@pytest.mark.positive
+def test_cancel_on_the_details_step_returns_to_the_cart(checkout: CheckoutPage, driver):
+    checkout.cancel()
+    assert "cart.html" in driver.current_url
+    assert CartPage(driver).item_names() == ["Sauce Labs Backpack"]
+
+
+@pytest.mark.positive
+def test_cancel_on_the_overview_step_returns_to_the_product_list(checkout: CheckoutPage, driver):
+    checkout.fill_details("Sample", "Tester", "12345")
+    checkout.cancel()
+    assert "inventory.html" in driver.current_url
