@@ -1,17 +1,35 @@
 name: selenium-tests
 on: [push, pull_request]
 jobs:
-  test:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+  test:
+    needs: lint
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: https://www.saucedemo.com
+      SHOP_USER: standard_user
+      SHOP_LOCKED_USER: locked_out_user
+      SHOP_PASSWORD: secret_sauce  # public demo credential shown on the site's login page
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
       - run: pip install -r requirements.txt
       - run: pytest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: report
-          path: report.html
+          path: reports/
