@@ -20,12 +20,25 @@ class BasePage:
         return self.wait.until(EC.visibility_of_element_located(locator))
 
     def click(self, locator: Locator) -> None:
-        self.wait.until(EC.element_to_be_clickable(locator)).click()
+        """Click once the element is clickable, retrying if the page re-renders the element under us."""
+        for attempt in range(3):
+            try:
+                self.wait.until(EC.element_to_be_clickable(locator)).click()
+                return
+            except StaleElementReferenceException:
+                if attempt == 2:
+                    raise
 
     def type(self, locator: Locator, text: str) -> None:
-        el = self.visible(locator)
-        el.clear()
-        el.send_keys(text)
+        for attempt in range(3):
+            try:
+                el = self.visible(locator)
+                el.clear()
+                el.send_keys(text)
+                return
+            except StaleElementReferenceException:
+                if attempt == 2:
+                    raise
 
     def text_of(self, locator: Locator) -> str:
         return self.visible(locator).text
