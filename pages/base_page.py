@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.support import expected_conditions as EC
@@ -28,3 +29,14 @@ class BasePage:
 
     def text_of(self, locator: Locator) -> str:
         return self.visible(locator).text
+
+    def texts(self, locator: Locator) -> list[str]:
+        """Text of every match, retried while the page re-renders the list."""
+
+        def collect(driver):
+            try:
+                return ([e.text for e in driver.find_elements(*locator)],)
+            except StaleElementReferenceException:
+                return False
+
+        return self.wait.until(collect)[0]
