@@ -4,12 +4,13 @@
 
 A Selenium 4 + pytest framework with page objects, data-driven tests, environment-based configuration, failure screenshots in the HTML report, and CI with a lint gate.
 
-## What it covers (18 tests)
+## What it covers (48 tests)
 | Area | Cases |
 |---|---|
-| Login | valid user (positive), locked-out user, wrong password, unknown user, empty fields (negative, driven from `tests/data/login_cases.json`) |
-| Inventory | six products listed, four sort orders (parametrised), add one and two items, remove an item |
-| Checkout | complete purchase with total check (positive), missing first name / last name / postal code (negative) |
+| Login | valid user (positive), locked-out user, wrong password, unknown user, empty fields (negative, driven from `tests/data/login_cases.json`), logout back to the login page, product list refused without a session |
+| Inventory | six products listed, four sort orders (parametrised), every product shows a name, price and description, cart badge hidden until something is added, add one / two / all six products, remove from the product list, product detail page (name and price match the list), add from the detail page, reset app state empties the cart |
+| Cart | lines and quantities, removing one product keeps the other, cart price matches the product list, continue shopping returns to the list |
+| Checkout | complete purchase with total check (positive), missing first name / last name / postal code (negative), subtotal + tax equals the total, two-product order summary, confirmation page, back home from the confirmation, cancel on the details step and on the overview step |
 
 Markers: `smoke`, `positive`, `negative` (`pytest -m smoke`, `pytest -m negative`).
 
@@ -18,7 +19,7 @@ Markers: `smoke`, `positive`, `negative` (`pytest -m smoke`, `pytest -m negative
 config.py          settings from environment variables (.env supported), typed dataclass
 .env.example       copy to .env; holds the public demo credentials, nothing is hardcoded in tests
 conftest.py        fixtures (driver, login_page, logged-in inventory page), failure screenshot hook
-pages/             page objects with type hints: Base (explicit waits), Login, Inventory, Cart, Checkout
+pages/             page objects with type hints: Base (explicit waits), Login, Inventory, Item, Cart, Checkout
 tests/             test modules by feature, tests/data/ holds test data
 pyproject.toml     ruff lint and format settings
 requirements*.txt  pinned runtime and dev dependencies
